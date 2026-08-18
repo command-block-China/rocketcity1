@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 火箭冰城 - SFS航天模拟器</title>
+    <script>
+    // ============================================
+    // 🚀 火箭冰城 - 服务器配置（自动检测模式）
+    // ============================================
+    (function() {
+        let baseUrl;
+        
+        if (window.location.protocol === 'file:') {
+            baseUrl = 'http://localhost:3000';
+        } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+            baseUrl = window.location.origin;
+        } else {
+            baseUrl = window.location.origin;
+        }
+        
+        window.SERVER_CONFIG = {
+            baseUrl: baseUrl,
+            enabled: true,
+            syncInterval: 3000
+        };
+    })();
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: #0a0e17; 
+            color: white; 
+            font-family: system-ui, -apple-system, sans-serif;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, white, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 90px 40px, white, transparent),
+                radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.9), transparent);
+            background-size: 350px 200px;
+            min-height: 100vh;
+            animation: twinkle 8s ease-in-out infinite;
+        }
+        @keyframes twinkle { 0%,100%{opacity:1} 50%{opacity:0.7} }
+        .glass { background: rgba(255,255,255,0.06); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; }
+        .btn { padding: 10px 20px; border-radius: 12px; border: none; cursor: pointer; font-weight: 600; transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); color: white; }
+        .btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+        .btn:active { transform: scale(0.97); }
+        .btn-blue { background: linear-gradient(135deg, #00d4ff, #7c3aed); box-shadow: 0 4px 15px rgba(0,212,255,0.3); }
+        .btn-gold { background: linear-gradient(135deg, #fbbf24, #f97316); box-shadow: 0 4px 15px rgba(251,191,36,0.3); }
+        .btn-red { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+        .hidden { display: none !important; }
+        .page { padding: 80px 20px 100px; max-width: 1200px; margin: 0 auto; animation: fadeInUp 0.5s ease-out; }
+        @keyframes fadeInUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+        .nav { position: fixed; top: 0; left: 0; right: 0; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; background: rgba(10,14,23,0.85); backdrop-filter: blur(20px); z-index: 100; transition: all 0.3s ease; }
+        .nav.scrolled { background: rgba(10,14,23,0.95); box-shadow: 0 4px 30px rgba(0,0,0,0.3); }
+        .coins { background: rgba(251,191,36,0.15); color: #fbbf24; padding: 6px 14px; border-radius: 20px; font-weight: bold; border: 1px solid rgba(251,191,36,0.3); animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0.4)} 50%{box-shadow:0 0 0 8px rgba(251,191,36,0)} }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 30px; }
+        .card { padding: 20px; transition: all 0.4s cubic-bezier(0.175,0.885,0.32,1.275); animation: scaleIn 0.4s ease-out backwards; }
+        .card:nth-child(1){animation-delay:0.05s} .card:nth-child(2){animation-delay:0.1s} .card:nth-child(3){animation-delay:0.15s}
+        .card:nth-child(4){animation-delay:0.2s} .card:nth-child(5){animation-delay:0.25s} .card:nth-child(6){animation-delay:0.3s}
+        .card:nth-child(7){animation-delay:0.35s} .card:nth-child(8){animation-delay:0.4s} .card:nth-child(9){animation-delay:0.45s}
+        .card:nth-child(10){animation-delay:0.5s} .card:nth-child(11){animation-delay:0.55s} .card:nth-child(12){animation-delay:0.6s}
+        @keyframes scaleIn { from{opacity:0;transform:scale(0.85) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+        .card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 20px 40px rgba(0,0,0,0.4); border-color: rgba(0,212,255,0.3); }
+        .modal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+        .modal-content { background: linear-gradient(135deg, #1a1f2e, #161a25); padding: 32px; border-radius: 24px; max-width: 420px; width: 90%; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 25px 80px rgba(0,0,0,0.5); animation: modalIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+        @keyframes modalIn { from{opacity:0;transform:scale(0.8) translateY(30px)} to{opacity:1;transform:scale(1) translateY(0)} }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: #aaa; }
+        .form-group input, .form-group textarea { width: 100%; padding: 14px 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: white; font-size: 14px; transition: all 0.3s ease; }
+        .form-group input:focus { outline: none; border-color: #00d4ff; box-shadow: 0 0 0 3px rgba(0,212,255,0.15); }
+        .toast { position: fixed; top: 90px; left: 50%; transform: translateX(-50%); background: rgba(26,31,46,0.95); padding: 14px 28px; border-radius: 14px; z-index: 300; border: 1px solid rgba(255,255,255,0.1); animation: toastIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+        @keyframes toastIn { from{opacity:0;transform:translate(-50%,-20px) scale(0.9)} to{opacity:1;transform:translate(-50%,0) scale(1)} }
+        .tabs { display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap; justify-content: center; }
+        .tab { padding: 10px 20px; border-radius: 25px; cursor: pointer; background: rgba(255,255,255,0.05); transition: all 0.3s ease; font-size: 14px; }
+        .tab.active { background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(124,58,237,0.2)); color: #00d4ff; border-color: rgba(0,212,255,0.3); transform: scale(1.05); }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(10,14,23,0.95); backdrop-filter: blur(20px); display: flex; justify-content: space-around; padding: 12px; z-index: 99; border-top: 1px solid rgba(255,255,255,0.08); }
+        .nav-btn { display: flex; flex-direction: column; align-items: center; padding: 8px 18px; cursor: pointer; color: #888; font-size: 11px; border-radius: 12px; transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); }
+        .nav-btn.active { color: #00d4ff; background: rgba(0,212,255,0.1); transform: scale(1.1); }
+        .nav-btn span:first-child { font-size: 20px; margin-bottom: 4px; }
+        .hero { text-align: center; padding: 100px 20px; }
+        .hero h1 { font-size: 48px; background: linear-gradient(135deg, #00d4ff, #7c3aed, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+        .hero > div:first-child { animation: bounce 2s infinite; }
+        @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-15px)} }
+        .tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .tag-hot { background: linear-gradient(135deg, rgba(239,68,68,0.2), rgba(239,68,68,0.1)); color: #f87171; border: 1px solid rgba(239,68,68,0.3); animation: pulse 2s infinite; }
+        .tag-new { background: linear-gradient(135deg, rgba(34,197,94,0.2), rgba(34,197,94,0.1)); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+        .price { color: #fbbf24; font-weight: bold; font-size: 18px; text-shadow: 0 0 10px rgba(251,191,36,0.5); }
+        .badge-admin { background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(124,58,237,0.1)); color: #a78bfa; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; border: 1px solid rgba(124,58,237,0.3); }
+        .gradient-text { background: linear-gradient(135deg, #00d4ff, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        @media (max-width:768px) { .grid{grid-template-columns:repeat(2,1fr);gap:12px} .hero h1{font-size:36px} }
+    </style>
+</head>
+<body>
+    <div class="nav" id="navbar">
+        <div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="showPage('home')">
+            <span style="font-size:26px">🚀</span>
+            <span style="font-weight:bold;font-size:18px" class="gradient-text">火箭冰城</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center">
+            <div id="userMenu" class="hidden" style="display:flex;gap:12px;align-items:center">
+                <div class="coins">💰 <span id="coinsDisplay">0</span></div>
+                <span id="usernameDisplay" style="font-size:14px"></span>
+                <button class="btn btn-red" style="padding:7px 14px;font-size:12px" onclick="logout()">退出</button>
+            </div>
+            <button id="loginBtn" class="btn btn-blue" style="padding:9px 18px" onclick="showModal('loginModal')">登录</button>
+            <button id="adminBtn" class="hidden btn" style="padding:9px 18px;background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3)" onclick="showPage('admin')">管理</button>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-btn active" onclick="showPage('home')"><span>🏠</span><span>首页</span></div>
+        <div class="nav-btn" onclick="showPage('shop')"><span>🛒</span><span>商城</span></div>
+        <div class="nav-btn" onclick="showPage('community')"><span>👥</span><span>社区</span></div>
+        <div id="bottomAdminBtn" class="nav-btn hidden" onclick="showPage('admin')"><span>⚙️</span><span>管理</span></div>
+    </div>
+
+    <div id="homePage" class="page">
+        <div class="hero">
+            <div style="font-size:80px;margin-bottom:24px">🚀</div>
+            <h1>火箭冰城</h1>
+            <p style="color:#aaa;font-size:16px;margin-bottom:10px">SFS航天模拟器 · 官方补给站</p>
+            <p style="color:#888;margin-bottom:40px">升级你的火箭 · 征服更远的星球</p>
+            <div style="display:flex;gap:15px;justify-content:center;flex-wrap:wrap">
+                <button class="btn btn-blue" style="padding:14px 32px;font-size:16px" onclick="showPage('shop')">🛒 进入商城</button>
+                <button class="btn" style="padding:14px 32px;font-size:16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1)" onclick="showPage('community')">👥 玩家社区</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="shopPage" class="page hidden">
+        <h2 style="font-size:28px;text-align:center;margin-bottom:30px" class="gradient-text">🛒 火箭冰城商城</h2>
+        <div class="tabs">
+            <div class="tab active" onclick="filterProducts('all')">全部</div>
+            <div class="tab" onclick="filterProducts('fuel')">⛽ 燃料</div>
+            <div class="tab" onclick="filterProducts('blueprint')">📐 蓝图</div>
+        </div>
+        <div id="productsGrid" class="grid"></div>
+    </div>
+
+    <div id="communityPage" class="page hidden">
+        <h2 style="font-size:28px;text-align:center;margin-bottom:30px" class="gradient-text">👥 玩家社区</h2>
+        <div style="text-align:center;margin-bottom:30px">
+            <button class="btn btn-gold" style="padding:12px 28px" onclick="showModal('uploadModal')">📤 上传我的蓝图</button>
+        </div>
+        <h3 style="margin-bottom:15px;font-size:18px">🔥 热门社区蓝图</h3>
+        <div id="communityGrid" class="grid"></div>
+    </div>
+
+    <div id="adminPage" class="page hidden">
+        <h2 style="font-size:28px;text-align:center;margin-bottom:30px" class="gradient-text">⚙️ 管理面板</h2>
+        <div class="tabs">
+            <div class="tab active" onclick="switchAdminTab('orders')">📦 订单</div>
+            <div class="tab" onclick="switchAdminTab('review')">✅ 审核</div>
+            <div class="tab" onclick="switchAdminTab('members')">👥 成员</div>
+        </div>
+        <div id="ordersTab"><div class="glass" style="padding:24px"><h3 style="margin-bottom:18px">订单列表</h3><div id="ordersList"></div></div></div>
+        <div id="reviewTab" class="hidden"><div class="glass" style="padding:24px"><h3 style="margin-bottom:18px">待审核蓝图</h3><div id="reviewList"></div></div></div>
+        <div id="membersTab" class="hidden"><div class="glass" style="padding:24px"><h3 style="margin-bottom:18px">成员管理</h3><div id="membersList"></div></div></div>
+    </div>
+
+    <div id="loginModal" class="modal hidden">
+        <div class="modal-content">
+            <div style="text-align:center;margin-bottom:24px"><span style="font-size:44px">🚀</span><h3 style="margin-top:12px;font-size:20px">欢迎回来</h3></div>
+            <div style="display:flex;margin-bottom:24px;background:rgba(255,255,255,0.05);border-radius:12px;overflow:hidden;padding:4px">
+                <button id="loginTabBtn" class="btn" style="flex:1;border-radius:8px;background:rgba(0,212,255,0.2);color:#00d4ff" onclick="switchAuthTab('login')">登录</button>
+                <button id="regTabBtn" class="btn" style="flex:1;border-radius:8px;background:transparent;color:#888" onclick="switchAuthTab('register')">注册</button>
+            </div>
+            <div id="loginFormDiv">
+                <div class="form-group"><label>用户名</label><input type="text" id="loginUsername" placeholder="输入用户名"></div>
+                <div class="form-group"><label>密码</label><input type="password" id="loginPassword" placeholder="输入密码"></div>
+                <button class="btn btn-blue" style="width:100%;padding:14px" onclick="doLogin()">登录</button>
+            </div>
+            <div id="regFormDiv" class="hidden">
+                <div class="form-group"><label>用户名</label><input type="text" id="regUsername" placeholder="设置用户名"></div>
+                <div class="form-group"><label>密码</label><input type="password" id="regPassword" placeholder="设置密码"></div>
+                <div class="form-group"><label>确认密码</label><input type="password" id="regConfirmPassword" placeholder="再次输入密码"></div>
+                <button class="btn btn-gold" style="width:100%;padding:14px" onclick="doRegister()">注册账户</button>
+            </div>
+            <button style="position:absolute;top:20px;right:20px;background:none;border:none;color:#888;cursor:pointer;font-size:20px" onclick="closeModal('loginModal')">✕</button>
+        </div>
+    </div>
+
+    <div id="uploadModal" class="modal hidden">
+        <div class="modal-content">
+            <div style="text-align:center;margin-bottom:24px"><span style="font-size:44px">📤</span><h3 style="margin-top:12px;font-size:20px">上传蓝图</h3></div>
+            <div class="form-group"><label>蓝图名称</label><input type="text" id="blueprintName" placeholder="给你的蓝图起个名字"></div>
+            <div class="form-group"><label>定价（燃料币）</label><input type="number" id="blueprintPrice" min="0" placeholder="设置价格，0为免费"></div>
+            <div class="form-group"><label>蓝图简介</label><textarea id="blueprintDesc" rows="2" placeholder="简单介绍一下你的蓝图..."></textarea></div>
+            <div class="form-group"><label>蓝图文件 (.txt)</label><input type="file" id="blueprintFile" accept=".txt" style="padding:12px 0"></div>
+            <button class="btn btn-gold" style="width:100%;padding:14px" onclick="doUpload()">提交审核</button>
+            <button style="position:absolute;top:20px;right:20px;background:none;border:none;color:#888;cursor:pointer;font-size:20px" onclick="closeModal('uploadModal')">✕</button>
+        </div>
+    </div>
+
+    <div id="buyModal" class="modal hidden">
+        <div class="modal-content" style="text-align:center">
+            <span style="font-size:48px">🛒</span>
+            <h3 style="margin:16px 0;font-size:20px">确认购买</h3>
+            <p id="buyItemName" style="font-size:18px;margin-bottom:12px"></p>
+            <p id="buyItemPrice" style="font-size:28px;color:#fbbf24;font-weight:bold"></p>
+            <div style="display:flex;gap:12px;margin-top:28px">
+                <button class="btn" style="flex:1;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1)" onclick="closeModal('buyModal')">取消</button>
+                <button class="btn btn-blue" style="flex:1" onclick="doBuy()">确认购买</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 全网互通服务器配置（后台静默运行） ==========
+        // 配置从 config.js 读取，部署时只需修改 config.js
+        const SERVER = window.SERVER_CONFIG || {
+            baseUrl: 'http://localhost:3000',
+            enabled: true,
+            syncInterval: 3000
+        };
+
+        // API请求封装
+        async function request(path, opts = {}) {
+            if (!SERVER.enabled) return null;
+            try {
+                const res = await fetch(SERVER.baseUrl + path, {
+                    headers: { 'Content-Type': 'application/json' },
+                    ...opts
+                });
+                return await res.json();
+            } catch (e) {
+                // 服务器不可用时自动降级到本地模式
+                SERVER.enabled = false;
+                return null;
+            }
+        }
+
+        const products = [
+            {id:1,name:'标准液氧煤油',category:'fuel',price:50,icon:'⛽',tag:'热销',desc:'基础火箭燃料，推力+20%'},
+            {id:2,name:'液氢液氧燃料',category:'fuel',price:120,icon:'🧪',tag:'新品',desc:'高级低温燃料，推力+40%'},
+            {id:3,name:'氙气离子推进剂',category:'fuel',price:280,icon:'⚡',tag:'',desc:'深空探测专用，续航无限'},
+            {id:4,name:'核热推进燃料',category:'fuel',price:500,icon:'☢️',tag:'热销',desc:'黑科技动力，推力+100%'},
+            {id:5,name:'土星五号蓝图',category:'blueprint',price:150,icon:'🚀',tag:'热销',desc:'阿波罗登月同款，完美复刻'},
+            {id:6,name:'猎鹰9号蓝图',category:'blueprint',price:180,icon:'🦅',tag:'新品',desc:'可回收一级火箭'},
+            {id:7,name:'星舰Starship',category:'blueprint',price:350,icon:'🌟',tag:'',desc:'火星移民计划专用'},
+            {id:8,name:'联盟号火箭',category:'blueprint',price:120,icon:'☀️',tag:'',desc:'苏联经典载人火箭'},
+            {id:9,name:'德尔塔IV重型',category:'blueprint',price:220,icon:'🔺',tag:'热销',desc:'运载能力最强火箭'},
+            {id:10,name:'反物质启动剂',category:'fuel',price:999,icon:'💎',tag:'VIP',desc:'终极燃料，突破光速'},
+            {id:11,name:'NASA SLS蓝图',category:'blueprint',price:450,icon:'🛸',tag:'限定',desc:'阿尔忒弥斯登月火箭'},
+            {id:12,name:'新手燃料礼包',category:'fuel',price:199,icon:'🎁',tag:'超值',desc:'基础燃料×5 + 教程'}
+        ];
+
+        function initData(){
+            if(!localStorage.getItem('users'))localStorage.setItem('users',JSON.stringify([{username:'admin',password:'admin123',role:'admin',coins:99999}]));
+            if(!localStorage.getItem('communityBlueprints'))localStorage.setItem('communityBlueprints',JSON.stringify([]));
+            if(!localStorage.getItem('orders'))localStorage.setItem('orders',JSON.stringify([]));
+        }
+
+        let currentUser=null,currentBuyItem=null;
+        initData();checkLogin();renderProducts();renderCommunityBlueprints();
+
+        window.addEventListener('scroll',()=>document.getElementById('navbar').classList.toggle('scrolled',window.scrollY>30));
+
+        function showPage(page){
+            document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+            document.getElementById(page+'Page').classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+            event.target.closest('.nav-btn')?.classList.add('active');
+        }
+
+        function checkLogin(){
+            const saved=localStorage.getItem('currentUser');
+            if(saved){currentUser=JSON.parse(saved);updateUserUI();}
+        }
+
+        function updateUserUI(){
+            if(currentUser){
+                document.getElementById('loginBtn').classList.add('hidden');
+                document.getElementById('userMenu').classList.remove('hidden');
+                document.getElementById('usernameDisplay').textContent=currentUser.username;
+                if(currentUser.role==='admin'){
+                    document.getElementById('coinsDisplay').textContent='∞';
+                    document.getElementById('adminBtn').classList.remove('hidden');
+                    document.getElementById('bottomAdminBtn').classList.remove('hidden');
+                }else document.getElementById('coinsDisplay').textContent=currentUser.coins;
+            }else{
+                document.getElementById('loginBtn').classList.remove('hidden');
+                document.getElementById('userMenu').classList.add('hidden');
+                document.getElementById('adminBtn').classList.add('hidden');
+                document.getElementById('bottomAdminBtn').classList.add('hidden');
+            }
+        }
+
+        function switchAuthTab(tab){
+            if(tab==='login'){
+                document.getElementById('loginTabBtn').style.background='rgba(0,212,255,0.2)';
+                document.getElementById('loginTabBtn').style.color='#00d4ff';
+                document.getElementById('regTabBtn').style.background='transparent';
+                document.getElementById('regTabBtn').style.color='#888';
+                document.getElementById('loginFormDiv').classList.remove('hidden');
+                document.getElementById('regFormDiv').classList.add('hidden');
+            }else{
+                document.getElementById('regTabBtn').style.background='rgba(0,212,255,0.2)';
+                document.getElementById('regTabBtn').style.color='#00d4ff';
+                document.getElementById('loginTabBtn').style.background='transparent';
+                document.getElementById('loginTabBtn').style.color='#888';
+                document.getElementById('regFormDiv').classList.remove('hidden');
+                document.getElementById('loginFormDiv').classList.add('hidden');
+            }
+        }
+
+        async function doLogin(){
+            const username=document.getElementById('loginUsername').value;
+            const password=document.getElementById('loginPassword').value;
+            
+            // 尝试服务器登录
+            const serverResult = await request('/api/login', {
+                method: 'POST',
+                body: JSON.stringify({ username, password })
+            });
+            
+            if (serverResult && serverResult.success) {
+                if (serverResult.user.banned) { showToast('❌ 该账号已被封禁，无法登录！'); return; }
+                currentUser = serverResult.user;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                updateUserUI(); closeModal('loginModal'); showToast('登录成功！');
+                syncFromServer();
+                return;
+            }
+            
+            // 降级到本地登录
+            const users=JSON.parse(localStorage.getItem('users'));
+            const user=users.find(u=>u.username===username&&u.password===password);
+            if(user){
+                if(user.banned){showToast('❌ 该账号已被封禁，无法登录！');return;}
+                currentUser=user;localStorage.setItem('currentUser',JSON.stringify(user));
+                updateUserUI();closeModal('loginModal');showToast('登录成功！');
+            }else showToast('用户名或密码错误');
+        }
+
+        async function doRegister(){
+            const username=document.getElementById('regUsername').value;
+            const password=document.getElementById('regPassword').value;
+            const confirm=document.getElementById('regConfirmPassword').value;
+            if(password!==confirm){showToast('两次密码不一致');return;}
+            if(!username||!password){showToast('请填写完整信息');return;}
+            
+            // 尝试服务器注册
+            const serverResult = await request('/api/register', {
+                method: 'POST',
+                body: JSON.stringify({ username, password })
+            });
+            
+            if (serverResult && serverResult.success) {
+                currentUser = serverResult.user;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                updateUserUI(); closeModal('loginModal');
+                showToast(serverResult.message || '注册成功！');
+                return;
+            }
+            
+            // 降级到本地注册
+            const users=JSON.parse(localStorage.getItem('users'));
+            if(users.find(u=>u.username===username)){showToast('用户名已存在');return;}
+            const role=password==='admin'?'admin':'user';
+            const newUser={username,password,role,coins:500};
+            users.push(newUser);localStorage.setItem('users',JSON.stringify(users));
+            currentUser=newUser;localStorage.setItem('currentUser',JSON.stringify(newUser));
+            updateUserUI();closeModal('loginModal');
+            showToast(role==='admin'?'🎉 注册成功！':'注册成功！赠送500燃料币');
+        }
+
+        function logout(){currentUser=null;localStorage.removeItem('currentUser');updateUserUI();showPage('home');showToast('已退出登录');}
+
+        function renderProducts(filter='all'){
+            const filtered=filter==='all'?products:products.filter(p=>p.category===filter);
+            document.getElementById('productsGrid').innerHTML=filtered.map(p=>`
+                <div class="card glass">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+                        <span style="font-size:30px">${p.icon}</span>
+                        ${p.tag?`<span class="tag ${p.tag==='热销'?'tag-hot':'tag-new'}">${p.tag}</span>`:''}
+                    </div>
+                    <h4 style="margin-bottom:6px;font-weight:600">${p.name}</h4>
+                    <p style="color:#888;font-size:13px;margin-bottom:16px">${p.desc}</p>
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="price">${p.price}</span>
+                        <button class="btn btn-blue" style="padding:7px 16px;font-size:12px" onclick="buyProduct(${p.id})">购买</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterProducts(filter){
+            document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+            event.target.classList.add('active');renderProducts(filter);
+        }
+
+        function buyProduct(id){
+            if(!currentUser){showModal('loginModal');showToast('请先登录');return;}
+            currentBuyItem=products.find(p=>p.id===id);
+            document.getElementById('buyItemName').textContent=currentBuyItem.name;
+            document.getElementById('buyItemPrice').textContent=currentBuyItem.price+' 燃料币';
+            showModal('buyModal');
+        }
+
+        async function doBuy(){
+            // 管理员特权
+            if(currentUser.role==='admin'){
+                // 尝试服务器创建订单
+                await request('/api/orders', {
+                    method: 'POST',
+                    body: JSON.stringify({ userId: currentUser.username, item: currentBuyItem.name, price: currentBuyItem.price })
+                });
+                // 本地也保存一份
+                const orders=JSON.parse(localStorage.getItem('orders'));
+                orders.push({id:Date.now(),userId:currentUser.username,item:currentBuyItem.name,price:currentBuyItem.price,status:'pending'});
+                localStorage.setItem('orders',JSON.stringify(orders));
+                closeModal('buyModal');showToast('👑 管理员特权：购买成功！');return;
+            }
+            
+            if(currentUser.coins<currentBuyItem.price){showToast('燃料币不足！');return;}
+            
+            // 尝试服务器扣款和创建订单
+            const newCoins = currentUser.coins - currentBuyItem.price;
+            const serverResult = await request('/api/user/' + currentUser.username + '/coins', {
+                method: 'POST',
+                body: JSON.stringify({ coins: newCoins })
+            });
+            
+            if (serverResult && serverResult.success) {
+                await request('/api/orders', {
+                    method: 'POST',
+                    body: JSON.stringify({ userId: currentUser.username, item: currentBuyItem.name, price: currentBuyItem.price })
+                });
+                currentUser.coins = newCoins;
+                localStorage.setItem('currentUser',JSON.stringify(currentUser));
+                updateUserUI();
+                closeModal('buyModal');showToast('购买成功！');
+                return;
+            }
+            
+            // 降级到本地购买
+            currentUser.coins-=currentBuyItem.price;
+            localStorage.setItem('currentUser',JSON.stringify(currentUser));
+            updateUserUI();
+            const orders=JSON.parse(localStorage.getItem('orders'));
+            orders.push({id:Date.now(),userId:currentUser.username,item:currentBuyItem.name,price:currentBuyItem.price,status:'pending'});
+            localStorage.setItem('orders',JSON.stringify(orders));
+            closeModal('buyModal');showToast('购买成功！');
+        }
+
+        async function renderCommunityBlueprints(){
+            // 尝试从服务器加载
+            const serverBlueprints = await request('/api/blueprints');
+            if (serverBlueprints && Array.isArray(serverBlueprints)) {
+                localStorage.setItem('communityBlueprints', JSON.stringify(serverBlueprints));
+            }
+            
+            const blueprints=JSON.parse(localStorage.getItem('communityBlueprints')).filter(b=>b.status==='approved');
+            if(blueprints.length===0){
+                document.getElementById('communityGrid').innerHTML='<div style="grid-column:1/-1;text-align:center;padding:50px;color:#888">暂无社区蓝图，快来成为第一个分享者吧！</div>';
+                return;
+            }
+            document.getElementById('communityGrid').innerHTML=blueprints.map(bp=>`
+                <div class="card glass">
+                    <div style="font-size:30px;margin-bottom:12px">📐</div>
+                    <h4 style="margin-bottom:6px;font-weight:600">${bp.name}</h4>
+                    <p style="color:#888;font-size:13px;margin-bottom:12px">${bp.desc}</p>
+                    <div style="display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:12px">
+                        <span>👤 ${bp.author}</span><span class="price">${bp.price}</span>
+                    </div>
+                    <button class="btn btn-gold" style="width:100%;padding:8px;font-size:12px" onclick="downloadBlueprint(${bp.id})">购买下载</button>
+                </div>
+            `).join('');
+        }
+
+        async function downloadBlueprint(id){
+            if(!currentUser){showModal('loginModal');showToast('请先登录');return;}
+            
+            // 尝试从服务器下载
+            if (SERVER.enabled) {
+                try {
+                    const res = await fetch(SERVER.baseUrl + '/api/blueprints/' + id + '/download');
+                    if (res.ok) {
+                        const text = await res.text();
+                        const blob=new Blob([text],{type:'text/plain'});
+                        const a=document.createElement('a');
+                        a.href=URL.createObjectURL(blob);
+                        const blueprints=JSON.parse(localStorage.getItem('communityBlueprints'));
+                        const bp=blueprints.find(b=>b.id==id);
+                        a.download=bp?.fileName||(bp?.name+'.txt')||'blueprint.txt';
+                        a.click();showToast('蓝图下载成功！');
+                        return;
+                    }
+                } catch (e) {}
+            }
+            
+            // 降级到本地下载
+            const blueprints=JSON.parse(localStorage.getItem('communityBlueprints'));
+            const bp=blueprints.find(b=>b.id===id);
+            if(bp&&bp.fileContent){
+                const blob=new Blob([bp.fileContent],{type:'text/plain'});
+                const a=document.createElement('a');
+                a.href=URL.createObjectURL(blob);
+                a.download=bp.fileName||(bp.name+'.txt');
+                a.click();showToast('蓝图下载成功！');
+            }
+        }
+
+        async function doUpload(){
+            if(!currentUser){showModal('loginModal');showToast('请先登录');return;}
+            const file=document.getElementById('blueprintFile').files[0];
+            if(!file){showToast('请选择蓝图文件！');return;}
+            const reader=new FileReader();
+            reader.onload=async function(e){
+                // 尝试上传到服务器
+                const serverResult = await request('/api/blueprints', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        name: document.getElementById('blueprintName').value,
+                        price: document.getElementById('blueprintPrice').value,
+                        desc: document.getElementById('blueprintDesc').value,
+                        author: currentUser.username,
+                        fileName: file.name,
+                        fileContent: e.target.result
+                    })
+                });
+                
+                if (serverResult && serverResult.success) {
+                    closeModal('uploadModal');showToast(serverResult.message || '蓝图已提交，等待审核！');
+                    syncFromServer();
+                    return;
+                }
+                
+                // 降级到本地上传
+                const blueprints=JSON.parse(localStorage.getItem('communityBlueprints'));
+                blueprints.push({
+                    id:Date.now(),
+                    name:document.getElementById('blueprintName').value,
+                    price:parseInt(document.getElementById('blueprintPrice').value)||0,
+                    desc:document.getElementById('blueprintDesc').value,
+                    author:currentUser.username,
+                    fileName:file.name,
+                    fileContent:e.target.result,
+                    status:'pending'
+                });
+                localStorage.setItem('communityBlueprints',JSON.stringify(blueprints));
+                closeModal('uploadModal');showToast('蓝图已提交，等待审核！');
+            };
+            reader.readAsText(file);
+        }
+
+        function switchAdminTab(tab){
+            document.querySelectorAll('#adminPage .tabs .tab').forEach(t=>t.classList.remove('active'));
+            event.target.classList.add('active');
+            ['orders','review','members'].forEach(t=>document.getElementById(t+'Tab').classList.toggle('hidden',t!==tab));
+            if(tab==='orders')renderOrders();
+            if(tab==='review')renderReviewList();
+            if(tab==='members')renderMembers();
+        }
+
+        async function renderOrders(){
+            // 尝试从服务器加载
+            const serverOrders = await request('/api/orders');
+            if (serverOrders && Array.isArray(serverOrders)) {
+                localStorage.setItem('orders', JSON.stringify(serverOrders.reverse()));
+            }
+            
+            const orders=JSON.parse(localStorage.getItem('orders'));
+            if(orders.length===0){document.getElementById('ordersList').innerHTML='<div style="text-align:center;padding:30px;color:#888">暂无订单</div>';return;}
+            document.getElementById('ordersList').innerHTML=orders.reverse().map(o=>`
+                <div class="glass" style="padding:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+                    <div><div style="font-weight:600">${o.item}</div><div style="font-size:12px;color:#888">用户: ${o.userId}</div></div>
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <span style="color:#fbbf24;font-weight:bold">${o.price}</span>
+                        ${o.status==='pending'?`<button class="btn" style="padding:7px 14px;font-size:12px;background:rgba(34,197,94,0.15);color:#4ade80;border:1px solid rgba(34,197,94,0.3)" onclick="acceptOrder(${o.id})">接受</button>`:'✅'}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function acceptOrder(id){
+            // 尝试服务器接受订单
+            const serverResult = await request('/api/orders/' + id + '/accept', { method: 'POST' });
+            
+            // 本地也更新
+            const orders=JSON.parse(localStorage.getItem('orders'));
+            const o=orders.find(x=>x.id==id);
+            if(o){o.status='completed';localStorage.setItem('orders',JSON.stringify(orders));}
+            
+            renderOrders();showToast('订单已接受！');
+        }
+
+        async function renderReviewList(){
+            // 尝试从服务器加载
+            const serverPending = await request('/api/blueprints/pending');
+            if (serverPending && Array.isArray(serverPending)) {
+                // 合并到本地数据
+                const all = JSON.parse(localStorage.getItem('communityBlueprints'));
+                serverPending.forEach(bp => {
+                    if (!all.find(b => b.id == bp.id)) {
+                        all.push(bp);
+                    }
+                });
+                localStorage.setItem('communityBlueprints', JSON.stringify(all));
+            }
+            
+            const blueprints=JSON.parse(localStorage.getItem('communityBlueprints')).filter(b=>b.status==='pending');
+            if(blueprints.length===0){document.getElementById('reviewList').innerHTML='<div style="text-align:center;padding:30px;color:#888">暂无待审核蓝图</div>';return;}
+            document.getElementById('reviewList').innerHTML=blueprints.map(bp=>`
+                <div class="glass" style="padding:16px;margin-bottom:12px">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                        <div><div style="font-weight:600">${bp.name}</div><div style="font-size:12px;color:#888">${bp.author} | ${bp.price}币</div></div>
+                        <span style="padding:4px 12px;border-radius:12px;font-size:11px;background:rgba(234,179,8,0.15);color:#fbbf24;border:1px solid rgba(234,179,8,0.3)">待审核</span>
+                    </div>
+                    <p style="color:#aaa;font-size:13px;margin-bottom:12px">${bp.desc}</p>
+                    <div style="display:flex;gap:8px">
+                        <button class="btn" style="padding:7px 14px;font-size:12px;background:rgba(0,212,255,0.15);color:#00d4ff;border:1px solid rgba(0,212,255,0.3)" onclick="previewBlueprint(${bp.id})">预览</button>
+                        <button class="btn" style="padding:7px 14px;font-size:12px;background:rgba(34,197,94,0.15);color:#4ade80;border:1px solid rgba(34,197,94,0.3)" onclick="approveBlueprint(${bp.id})">通过</button>
+                        <button class="btn" style="padding:7px 14px;font-size:12px;background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3)" onclick="rejectBlueprint(${bp.id})">拒绝</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderMembers(){
+            const users=JSON.parse(localStorage.getItem('users'));
+            const blueprints=JSON.parse(localStorage.getItem('communityBlueprints'));
+            document.getElementById('membersList').innerHTML=users.map(user=>{
+                const count=blueprints.filter(b=>b.author===user.username).length;
+                return `
+                <div class="glass" style="padding:16px;margin-bottom:12px">
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                        <span style="font-weight:600">${user.username}</span>
+                        ${user.role==='admin'?'<span class="badge-admin">管理员</span>':''}
+                        ${user.banned?'<span style="padding:4px 10px;border-radius:12px;font-size:11px;background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3)">已封号</span>':''}
+                    </div>
+                    <div style="font-size:13px;color:#888">💰 燃料币: ${user.role==='admin'?'∞ 无限':user.coins}</div>
+                    <div style="font-size:13px;color:#888">📐 发布蓝图: ${count} 个</div>
+                    <div style="display:flex;gap:8px;margin-top:12px">
+                        ${user.role!=='admin'?`
+                            <button class="btn" style="${user.banned?'background:rgba(34,197,94,0.15);color:#4ade80;border:1px solid rgba(34,197,94,0.3)':'background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3)'};padding:7px 14px;font-size:12px" onclick="${user.banned?`unbanUser('${user.username}')`:`banUser('${user.username}')`}">
+                                ${user.banned?'解封':'封号'}
+                            </button>
+                        `:''}
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        async function banUser(username){
+            if(!confirm('确定要封号 '+username+' 吗？'))return;
+            
+            // 尝试服务器封号
+            await request('/api/members/' + username + '/ban', { method: 'POST' });
+            
+            // 本地也更新
+            const users=JSON.parse(localStorage.getItem('users'));
+            const u=users.find(x=>x.username===username);
+            if(u){
+                u.banned=true;localStorage.setItem('users',JSON.stringify(users));
+                if(currentUser&&currentUser.username===username)logout();
+            }
+            renderMembers();showToast('✅ '+username+' 已封号');
+        }
+
+        async function unbanUser(username){
+            if(!confirm('确定要解封 '+username+' 吗？'))return;
+            
+            // 尝试服务器解封
+            await request('/api/members/' + username + '/unban', { method: 'POST' });
+            
+            // 本地也更新
+            const users=JSON.parse(localStorage.getItem('users'));
+            const u=users.find(x=>x.username===username);
+            if(u){u.banned=false;localStorage.setItem('users',JSON.stringify(users));}
+            renderMembers();showToast('✅ '+username+' 已解封');
+        }
+
+        function previewBlueprint(id){
+            const blueprints=JSON.parse(localStorage.getItem('communityBlueprints'));
+            const bp=blueprints.find(b=>b.id==id);
+            if(bp&&bp.fileContent){
+                const blob=new Blob([bp.fileContent],{type:'text/plain'});
+                const a=document.createElement('a');
+                a.href=URL.createObjectURL(blob);
+                a.download=bp.fileName||(bp.name+'.txt');
+                a.click();showToast('蓝图已下载！');
+            }
+        }
+
+        async function approveBlueprint(id){
+            // 尝试服务器通过
+            await request('/api/blueprints/' + id + '/approve', { method: 'POST' });
+            
+            // 本地也更新
+            const blueprints=JSON.parse(localStorage.getItem('communityBlueprints'));
+            const bp=blueprints.find(b=>b.id==id);
+            if(bp){bp.status='approved';localStorage.setItem('communityBlueprints',JSON.stringify(blueprints));}
+            
+            renderReviewList();renderCommunityBlueprints();showToast('蓝图已通过！');
+        }
+
+        async function rejectBlueprint(id){
+            // 尝试服务器拒绝
+            await request('/api/blueprints/' + id + '/reject', { method: 'POST' });
+            
+            // 本地也更新
+            const blueprints=JSON.parse(localStorage.getItem('communityBlueprints'));
+            const i=blueprints.findIndex(b=>b.id==id);
+            if(i>-1){blueprints.splice(i,1);localStorage.setItem('communityBlueprints',JSON.stringify(blueprints));}
+            
+            renderReviewList();showToast('蓝图已拒绝');
+        }
+
+        function showModal(id){document.getElementById(id).classList.remove('hidden');document.body.style.overflow='hidden';}
+        function closeModal(id){document.getElementById(id).classList.add('hidden');document.body.style.overflow='';}
+        function showToast(msg){
+            const old=document.querySelector('.toast');if(old)old.remove();
+            const toast=document.createElement('div');
+            toast.className='toast';toast.textContent=msg;
+            document.body.appendChild(toast);
+            setTimeout(()=>toast.remove(),2800);
+        }
+
+        // ========== 全网互通核心模块（后台静默运行，无UI） ==========
+        (function initServerSync(){
+            // 从服务器同步数据
+            async function syncFromServer() {
+                if (!SERVER.enabled) return;
+                try {
+                    const data = await request('/api/data');
+                    if (data) {
+                        if (data.users) localStorage.setItem('users', JSON.stringify(data.users));
+                        if (data.communityBlueprints) localStorage.setItem('communityBlueprints', JSON.stringify(data.communityBlueprints));
+                        if (data.orders) localStorage.setItem('orders', JSON.stringify(data.orders));
+                        
+                        // 刷新显示
+                        renderCommunityBlueprints();
+                        
+                        // 更新当前用户金币
+                        if (currentUser && currentUser.role !== 'admin') {
+                            const userInfo = await request('/api/user/' + currentUser.username);
+                            if (userInfo && userInfo.coins !== undefined) {
+                                currentUser.coins = userInfo.coins;
+                                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                                updateUserUI();
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // 定时同步
+            setInterval(syncFromServer, SERVER.syncInterval);
+
+            // 页面可见时立即同步
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) syncFromServer();
+            });
+
+            // 暴露给全局使用
+            window.syncFromServer = syncFromServer;
+        })();
+    </script>
+</body>
+</html>

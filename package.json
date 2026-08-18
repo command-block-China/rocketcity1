@@ -1,0 +1,15 @@
+{
+  "name": "rocket-ice-city",
+  "version": "1.0.0",
+  "description": "火箭冰城 - SFS蓝图交易社区",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "serverless-http": "^3.2.0",
+    "@supabase/supabase-js": "^2.39.0"
+  }
+}

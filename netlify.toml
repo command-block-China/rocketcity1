@@ -1,0 +1,15 @@
+[build]
+  publish = "."
+  command = "echo '静态站点，无需构建'"
+
+# 把 /api/* 的请求转发到 Netlify Function，前端代码完全不用改
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+# 首页路由
+[[redirects]]
+  from = "/"
+  to = "/index.html"
+  status = 200
